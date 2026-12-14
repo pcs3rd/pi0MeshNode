@@ -7,7 +7,7 @@
     wantedBy = [ "multi-user.target" ];
     before = [ "wpa_supplicant.service" "tailscaled.service" "tailscaled-autoconnect.service" "sshd.service" ];
     unitConfig.RequiresMountsFor = [ "/boot/firmware" "/boot/state" ];
-    path = [ pkgs.coreutils ];
+    path = [ pkgs.coreutils pkgs.gnused ];
     serviceConfig = { Type = "oneshot"; RemainAfterExit = true; };
     script = ''
       src=/boot/firmware/node
@@ -31,6 +31,10 @@
       # Root is tmpfs, so re-install imperative Wi-Fi networks every boot. Current nixpkgs
       # reads /etc/wpa_supplicant/imperative.conf; older releases used /etc/wpa_supplicant.conf.
       if [ -f "$dst/wpa_supplicant.conf" ]; then
+        # Files written in TextEdit/Notes often carry typographic quotes, which make
+        # wpa_supplicant reject the whole file. Straighten them (and drop CRs from Windows
+        # editors) in the stored copy.
+        sed -i -e 's/\xe2\x80\x9c/"/g' -e 's/\xe2\x80\x9d/"/g' -e 's/\r$//' "$dst/wpa_supplicant.conf"
         install -D -m 0600 "$dst/wpa_supplicant.conf" /etc/wpa_supplicant/imperative.conf
         [ -e /etc/wpa_supplicant.conf ] || install -m 0600 "$dst/wpa_supplicant.conf" /etc/wpa_supplicant.conf
       fi
